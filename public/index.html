@@ -155,8 +155,12 @@
         <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-xl">
           <h2 class="text-lg font-bold mb-4 flex items-center gap-2">📊 Balance en Tiempo Real</h2>
           
-          <div class="flex justify-between text-sm mb-2">
-            <span class="text-slate-400">Presupuesto ({{ formatoMoneda(totalPresupuesto) }})</span>
+          <div class="flex justify-between items-center text-sm mb-2">
+            <div class="flex items-center gap-2 text-slate-400">
+              <span>Presupuesto</span>
+              <input v-if="editMode" type="number" v-model.number="viaje.presupuestoCalle" class="w-24 bg-slate-900 border border-indigo-500 rounded px-2 py-0.5 text-white text-sm">
+              <span v-else>({{ formatoMoneda(viaje.presupuestoCalle ?? 8000) }})</span>
+            </div>
             <span class="text-red-400 font-bold">Gastado: {{ formatoMoneda(totalGastosReales) }}</span>
           </div>
           
@@ -247,7 +251,7 @@
 
     // DATOS POR DEFECTO (Contexto completo del chat Gibran/Vane)
     const datosIniciales = {
-      viaje: { titulo: "CDMX & Concierto", fechas: "5 - 11 Diciembre, 2026" },
+      viaje: { titulo: "CDMX & Concierto", fechas: "5 - 11 Diciembre, 2026", presupuestoCalle: 8000 },
       itinerario: [
         { fecha: "Sáb 5 Dic", tag: "Llegada", titulo: "Operación Tren Suburbano", desc: "Aterrizaje AIFA: 8:44 PM (Viva Aerobus). Recoger maleta documentada.\nComprar 2 Tarjetas MI en máquinas y recargar pasajes ($110 c/u).\nTren a Buenavista y Uber directo a Santa Fe (Casa de la hermana de Germán).", costo: 450 },
         { fecha: "Dom 6 Dic", tag: "Santa Fe / Polanco", titulo: "Turibus y Museos Plateados", desc: "Salir de Santa Fe. Tomar Circuito Centro del Turibus.\nBajar en Polanco para ver el Museo Soumaya y Museo Jumex (ambos gratis).", costo: 500 },
@@ -294,8 +298,14 @@
           return sumFijos + this.costoExtraItinerario; 
         },
         totalGastosReales() { return this.gastosReales.reduce((t, g) => t + (g.monto || 0), 0); },
-        presupuestoRestante() { return this.totalPresupuesto - this.totalGastosReales; },
-        porcentajeGastado() { return this.totalPresupuesto > 0 ? (this.totalGastosReales / this.totalPresupuesto) * 100 : 0; }
+        presupuestoRestante() { 
+          const base = this.viaje.presupuestoCalle ?? 8000;
+          return base - this.totalGastosReales; 
+        },
+        porcentajeGastado() { 
+          const base = this.viaje.presupuestoCalle ?? 8000;
+          return base > 0 ? Math.min((this.totalGastosReales / base) * 100, 100) : 0; 
+        }
       },
       mounted() { this.cargarDatos(); },
       methods: {
