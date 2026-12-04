@@ -301,7 +301,7 @@
       methods: {
         async cargarDatos() {
           try {
-            const respuesta = await fetch('index.php');
+            const respuesta = await fetch('/api');
             if (!respuesta.ok) throw new Error("Fallo PHP");
             const data = await respuesta.json();
             this.viaje = data.viaje || datosIniciales.viaje;
@@ -326,8 +326,8 @@
               checklist: this.checklist
             };
             try {
-              // Hacemos POST a index.php
-              await fetch('index.php', { 
+              // Hacemos POST a /api
+              await fetch('/api', { 
                   method: 'POST', 
                   headers: { 'Content-Type': 'application/json' }, 
                   body: JSON.stringify(estadoActual) 
@@ -337,7 +337,7 @@
             }
           }
           this.editMode = !this.editMode;
-        },index
+        },
         formatoMoneda(valor) { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor); },
         
         // Funciones CRUD
