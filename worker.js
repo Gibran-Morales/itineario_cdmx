@@ -12,6 +12,14 @@ export default {
       }
 
       if (request.method === "POST") {
+        const pinRecibido = request.headers.get("X-Pin");
+        if (pinRecibido !== env.PIN_EDITAR) {
+          return new Response(JSON.stringify({ error: "PIN incorrecto" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+
         const body = await request.text();
         await env.CDMX_KV.put("estado_viaje", body);
         return new Response(JSON.stringify({ ok: true }), {
