@@ -1,28 +1,88 @@
+function loginHTML(error = false) {
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acceso - CDMX & Concierto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
+  <form method="POST" action="/login" class="bg-slate-900 border border-slate-800 rounded-2xl p-8 w-full max-w-sm shadow-2xl space-y-5">
+    <div class="text-center space-y-1">
+      <div class="text-3xl">🔒</div>
+      <h1 class="text-xl font-bold tracking-tight">CDMX & Concierto</h1>
+      <p class="text-sm text-slate-400">Ingresa el PIN para entrar</p>
+    </div>
+
+    ${error ? '<p class="text-sm text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-2.5 text-center">PIN incorrecto. Intenta de nuevo.</p>' : ''}
+
+    <input
+      type="password"
+      name="pin"
+      placeholder="Escribe tu PIN..."
+      required
+      autofocus
+      class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-4 py-3 text-center text-lg tracking-widest"
+    >
+
+    <button
+      type="submit"
+      class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition font-semibold py-3 rounded-xl"
+    >
+      Entrar
+    </button>
+  </form>
+</body>
+</html>`;
+}
+
 export default {
   async fetch(request, env) {
-    // 1. Bloquea el acceso a TODO el sitio (HTML y API)
-    const auth = request.headers.get("Authorization");
-    let autorizado = false;
+    const url = new URL(request.url);
 
-    if (auth && auth.startsWith("Basic ")) {
-      const decodificado = atob(auth.slice(6)); // formato "usuario:contraseña"
-      const password = decodificado.split(":").slice(1).join(":");
-      if (password === env.PIN_EDITAR) {
-        autorizado = true;
+    // 1. Procesar el envío del formulario de login
+    if (url.pathname === "/login" && request.method === "POST") {
+      const formData = await request.formData();
+      const pin = formData.get("pin");
+
+      if (pin === env.PIN_EDITAR) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            "Location": "/",
+            "Set-Cookie": `cdmx_auth=${encodeURIComponent(env.PIN_EDITAR)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`
+          }
+        });
       }
-    }
 
-    if (!autorizado) {
-      return new Response("Acceso restringido", {
+      return new Response(loginHTML(true), {
         status: 401,
-        headers: {
-          "WWW-Authenticate": 'Basic realm="Itinerario CDMX"'
-        }
+        headers: { "Content-Type": "text/html; charset=utf-8" }
       });
     }
 
-    // 2. Ya dentro, lee y guarda en KV sin volver a pedir PIN
-    const url = new URL(request.url);
+    // 2. Verificar si ya tiene la cookie válida
+    const cookieHeader = request.headers.get("Cookie") || "";
+    const cookies = Object.fromEntries(
+      cookieHeader.split(";").map(c => c.trim().split("=")).filter(p => p.length === 2)
+    );
+    const autorizado = cookies.cdmx_auth && decodeURIComponent(cookies.cdmx_auth) === env.PIN_EDITAR;
+
+    if (!autorizado) {
+      if (url.pathname === "/api") {
+        return new Response(JSON.stringify({ error: "No autorizado" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      return new Response(loginHTML(false), {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      });
+    }
+
+    // 3. Endpoints de KV (ya autenticado)
     if (url.pathname === "/api") {
       if (request.method === "GET") {
         const data = await env.CDMX_KV.get("estado_viaje");
@@ -40,7 +100,7 @@ export default {
       }
     }
 
-    // 3. Sirve tu index.html desde /public
+    // 4. Servir tu index.html desde /public
     return env.ASSETS.fetch(request);
   }
 };
