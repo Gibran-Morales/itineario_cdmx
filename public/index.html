@@ -335,32 +335,18 @@
               presupuesto: this.presupuesto, gastos: this.gastosReales, 
               checklist: this.checklist
             };
+
             try {
-            let pin = localStorage.getItem('pin_cdmx');
-            if (!pin) {
-              pin = prompt("Ingresa el PIN para guardar cambios:");
-              if (!pin) return; // Si cancela, no guarda
-              localStorage.setItem('pin_cdmx', pin);
+              await fetch('/api', { 
+                  method: 'POST', 
+                  headers: { 'Content-Type': 'application/json' }, 
+                  body: JSON.stringify(estadoActual) 
+              });
+            } catch (e) {
+                console.error("Error al guardar:", e);
+                alert("Sin conexión: No se pudo guardar en la nube.");
             }
-
-            const res = await fetch('/api', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Pin': pin
-              },
-              body: JSON.stringify(estadoActual)
-            });
-
-            if (res.status === 401) {
-              localStorage.removeItem('pin_cdmx');
-              alert("PIN incorrecto. No se guardaron los cambios.");
-            }
-          } catch (e) {
-            console.error("Error al guardar:", e);
-            alert("Sin conexión: no se pudo guardar en la nube.");
           }
-        }
           this.editMode = !this.editMode;
         },
         formatoMoneda(valor) { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor); },
