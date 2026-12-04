@@ -17,9 +17,13 @@ function loginHTML(error = false) {
 
     ${error ? '<p class="text-sm text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-2.5 text-center">PIN incorrecto. Intenta de nuevo.</p>' : ''}
 
+    <!-- NUEVO: Campo de usuario oculto para que Google Password Manager detecte el login -->
+    <input type="text" name="username" value="CDMX" autocomplete="username" class="sr-only" tabindex="-1">
+
     <input
       type="password"
       name="pin"
+      autocomplete="current-password"
       placeholder="Escribe tu PIN..."
       required
       autofocus
@@ -40,6 +44,17 @@ function loginHTML(error = false) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // NUEVO: Cerrar sesión (borra la cookie inmediatamente)
+    if (url.pathname === "/logout") {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          "Location": "/",
+          "Set-Cookie": "cdmx_auth=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+        }
+      });
+    }
 
     // 1. Procesar el envío del formulario de login
     if (url.pathname === "/login" && request.method === "POST") {
